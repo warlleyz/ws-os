@@ -32,4 +32,4 @@ Remoto: `https://github.com/warlleyz/ws-os`.
 
 O desenvolvimento ocorre na branch `main`. Antes de cada commit, confira `git diff --cached` para evitar incluir credenciais, configurações locais, dependências instaladas e resultados de build.
 
-As versões das dependências da aplicação serão fixadas na Etapa 02, após a verificação de compatibilidade.
+A Etapa 02 fixou Next.js 16.5.3, React e React DOM 19.3.1, TypeScript 5.9.3 e os tipos declarados em `package.json`. O `package-lock.json` registra a árvore instalada. Execute `npm ci` para uma instalação limpa, `npm run typecheck` para conferir os tipos e `npm run build` para gerar a versão de produção. O ESLint e os testes serão configurados na Etapa 03.
