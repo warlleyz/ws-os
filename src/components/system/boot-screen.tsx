@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ErrorState } from "../ui/error-state";
 import { LoadingState } from "../ui/loading-state";
+import { LockScreen } from "./lock-screen";
+import { LockSettingsPanel } from "./lock-settings";
 import { OnboardingScreen } from "./onboarding-screen";
 import {
   createBootSession,
@@ -10,6 +12,13 @@ import {
   type BootState
 } from "../../system/boot/boot";
 import { selectEnvironment } from "../../system/boot/select-environment";
+import {
+  defaultLockSettings,
+  loadLockSettings,
+  saveLockSettings,
+  type LockLoadResult,
+  type LockSettings
+} from "../../system/lock/settings";
 import { applyAppearance } from "../../system/onboarding/appearance";
 import {
   createOnboardingRecord,
@@ -42,10 +51,19 @@ export function BootScreen({ initialDestination }: BootScreenProps) {
   const sessionRef = useRef<BootSession | null>(null);
   const registryRef = useRef<ModuleRegistry | null>(null);
   const storageRef = useRef<Storage | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [state, setState] = useState<BootState>({ phase: "idle" });
   const [onboarding, setOnboarding] = useState<OnboardingLoadResult | null>(
     null
   );
+  const [lock, setLock] = useState<LockLoadResult | null>(null);
+  const [locked, setLocked] = useState(false);
+  useEffect(() => {
+    if (locked || !previousFocusRef.current) return;
+
+    previousFocusRef.current.focus();
+    previousFocusRef.current = null;
+  }, [locked]);
 
   useEffect(() => {
     const session = createBootSession({
@@ -60,19 +78,33 @@ export function BootScreen({ initialDestination }: BootScreenProps) {
       setState(next);
       if (next.phase !== "ready") return;
 
-      let result: OnboardingLoadResult;
+      let onboardingResult: OnboardingLoadResult;
+      let lockResult: LockLoadResult;
+
       try {
         storageRef.current = window.localStorage;
-        result = loadOnboarding(storageRef.current, navigator.language);
+        onboardingResult = loadOnboarding(
+          storageRef.current,
+          navigator.language
+        );
+        lockResult = loadLockSettings(storageRef.current);
       } catch {
-        result = {
+        onboardingResult = {
           record: createOnboardingRecord(navigator.language),
+          persistenceAvailable: false
+        };
+        lockResult = {
+          settings: defaultLockSettings(),
           persistenceAvailable: false
         };
       }
 
-      applyAppearance(result.record);
-      setOnboarding(result);
+      applyAppearance(onboardingResult.record);
+      setOnboarding(onboardingResult);
+      setLock(lockResult);
+      setLocked(
+        onboardingResult.record.completed && lockResult.settings.enabled
+      );
     });
     void session.start();
 
@@ -90,10 +122,15 @@ export function BootScreen({ initialDestination }: BootScreenProps) {
       Boolean(onboarding?.persistenceAvailable && storageRef.current) &&
       saveOnboarding(storageRef.current!, record);
 
-    setOnboarding({
-      record,
-      persistenceAvailable: saved
-    });
+    setOnboarding({ record, persistenceAvailable: saved });
+  }
+
+  function updateLock(settings: LockSettings): void {
+    const saved =
+      Boolean(lock?.persistenceAvailable && storageRef.current) &&
+      saveLockSettings(storageRef.current!, settings);
+
+    setLock({ settings, persistenceAvailable: saved });
   }
 
   function advance(): void {
@@ -118,11 +155,25 @@ export function BootScreen({ initialDestination }: BootScreenProps) {
     });
   }
 
+  function recoverLock(): void {
+    if (!lock) return;
+    updateLock({
+      ...lock.settings,
+      enabled: false,
+      credential: null
+    });
+    setLocked(false);
+  }
+
   const language = onboarding?.record.language ?? "pt-BR";
 
   return (
     <main className={styles.page}>
-      <section className={styles.panel} aria-labelledby="boot-title">
+      <section
+        className={styles.panel}
+        aria-labelledby="boot-title"
+        inert={locked}
+      >
         <p className={styles.label}>
           warlleys.dev / {initialDestination ?? "os"}
         </p>
@@ -155,16 +206,42 @@ export function BootScreen({ initialDestination }: BootScreenProps) {
             )}
 
             {onboarding.record.completed ? (
-              <p role="status">
-                {language === "pt-BR" ? "Núcleo preparado." : "Core ready."}{" "}
-                {initialDestination === "about-me"
-                  ? language === "pt-BR"
-                    ? "O destino Sobre Mim foi preservado, mas o aplicativo ainda não está disponível."
-                    : "The About Me destination was preserved, but the app is not available yet."
-                  : language === "pt-BR"
-                    ? "A área de trabalho será implementada nas próximas etapas."
-                    : "The desktop will be implemented in later stages."}
-              </p>
+              <>
+                <p role="status">
+                  {language === "pt-BR" ? "Núcleo preparado." : "Core ready."}{" "}
+                  {initialDestination === "about-me"
+                    ? language === "pt-BR"
+                      ? "O destino Sobre Mim foi preservado, mas o aplicativo ainda não está disponível."
+                      : "The About Me destination was preserved, but the app is not available yet."
+                    : language === "pt-BR"
+                      ? "A área de trabalho será implementada nas próximas etapas."
+                      : "The desktop will be implemented in later stages."}
+                </p>
+
+                {lock && (
+                  <>
+                    {!lock.persistenceAvailable && (
+                      <p role="alert" className={styles.diagnostic}>
+                        {language === "pt-BR"
+                          ? "Não foi possível salvar o bloqueio local neste navegador."
+                          : "The local lock could not be saved in this browser."}
+                      </p>
+                    )}
+                    <LockSettingsPanel
+                      language={language}
+                      settings={lock.settings}
+                      onChange={updateLock}
+                      onLock={() => {
+                        previousFocusRef.current =
+                          document.activeElement instanceof HTMLElement
+                            ? document.activeElement
+                            : null;
+                        setLocked(true);
+                      }}
+                    />
+                  </>
+                )}
+              </>
             ) : (
               <OnboardingScreen
                 record={onboarding.record}
@@ -176,6 +253,15 @@ export function BootScreen({ initialDestination }: BootScreenProps) {
           </>
         )}
       </section>
+
+      {locked && lock && (
+        <LockScreen
+          language={language}
+          credential={lock.settings.credential}
+          onUnlock={() => setLocked(false)}
+          onRecover={recoverLock}
+        />
+      )}
     </main>
   );
 }

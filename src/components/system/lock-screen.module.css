@@ -1,0 +1,42 @@
+.dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-surface);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--elevation-raised);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+
+.content,
+.form,
+.recovery {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.content {
+  padding: var(--space-8);
+}
+
+.content h2 {
+  margin: 0;
+  font-size: var(--text-heading);
+}
+
+.brand {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}

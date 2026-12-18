@@ -32,6 +32,7 @@ test("inicializa a entrada do sistema e a mantém fora do índice", async ({
   );
 
   await page.reload();
+  await page.getByRole("button", { name: "Entrar" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Núcleo preparado" })
   ).toBeVisible();
@@ -94,6 +95,7 @@ test("preserva o destino direto após o boot sem abrir app inexistente", async (
   );
 
   await page.reload();
+  await page.getByRole("button", { name: "Entrar" }).click();
   await expect(
     page
       .getByRole("status")

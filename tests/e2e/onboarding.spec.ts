@@ -38,6 +38,7 @@ test("conclui o primeiro acesso e retoma o tutorial interrompido", async ({
   await expect(page.getByRole("status")).toContainText("Core ready.");
 
   await page.reload();
+  await page.getByRole("button", { name: "Enter" }).click();
   await expect(page.getByRole("status")).toContainText("Core ready.");
   await expect(
     page.getByRole("heading", { name: "How to navigate" })
@@ -56,6 +57,7 @@ test("pula a apresentação e não a repete no retorno", async ({ page }) => {
   );
 
   await page.reload();
+  await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("status")).toContainText(
     "O destino Sobre Mim foi preservado"
   );
