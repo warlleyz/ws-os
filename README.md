@@ -31,3 +31,17 @@ npm run build
 ```
 
 Nenhuma variável privada é exigida nesta etapa. Consulte `.env.example` antes de configurar integrações futuras.
+
+## Qualidade e testes
+
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+npm run test:unit
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+O navegador é instalado uma vez por ambiente. O GitHub Actions executa as mesmas verificações no Linux a cada push ou pull request para `main`. O workflow não publica a aplicação.

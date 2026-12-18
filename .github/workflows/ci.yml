@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Conferir tipos
+        run: npm run typecheck
+      - name: Conferir lint
+        run: npm run lint
+      - name: Conferir formatação
+        run: npm run format:check
+      - name: Gerar build
+        run: npm run build
+      - name: Executar testes unitários
+        run: npm run test:unit
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Executar testes de navegador
+        run: npm run test:e2e
