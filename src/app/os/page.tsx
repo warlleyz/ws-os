@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BootScreen } from "../../components/system/boot-screen";
 
 export const metadata: Metadata = {
   title: "Ambiente virtual | warlleys.dev",
@@ -9,10 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function OsEntryPage() {
-  return (
-    <main>
-      <h1>Ambiente virtual em preparação</h1>
-      <p>A inicialização do sistema será implementada em uma etapa futura.</p>
-    </main>
-  );
+  return <BootScreen />;
 }
