@@ -1,0 +1,24 @@
+# Dependências e resultados gerados
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Arquivos do editor e do sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
