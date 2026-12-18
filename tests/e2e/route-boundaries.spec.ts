@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ locale: "pt-BR" });
+
 test("abre a página pública sem inicializar o ambiente", async ({ page }) => {
   await page.goto("/");
 
@@ -16,6 +18,7 @@ test("inicializa a entrada do sistema e a mantém fora do índice", async ({
   page
 }) => {
   await page.goto("/os");
+  await page.getByRole("button", { name: "Pular apresentação" }).click();
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Ambiente virtual" })
@@ -65,6 +68,7 @@ test("permite nova tentativa após falha na seleção do ambiente", async ({
   await page.evaluate(() => sessionStorage.removeItem("boot-test-failure"));
 
   await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await page.getByRole("button", { name: "Pular apresentação" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Núcleo preparado" })
   ).toBeVisible();
@@ -74,6 +78,8 @@ test("preserva o destino direto após o boot sem abrir app inexistente", async (
   page
 }) => {
   const response = await page.goto("/about-me");
+
+  await page.getByRole("button", { name: "Pular apresentação" }).click();
 
   expect(response?.status()).toBe(200);
   await expect(
